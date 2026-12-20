@@ -86,3 +86,9 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .pid-doc button{flex-shrink:0}
 .pid-frame{height:65vh}
 @media(max-width:600px){.pid-frame{height:50vh}.pid-upload .primary{width:100%}}
+
+/* V4.19 · Acciones de documentación P&ID */
+.pid-doc .pid-doc-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.pid-doc-actions .dangerbtn{color:var(--red);background:transparent}
+.pid-doc-actions .dangerbtn:hover{background:var(--soft)}
+@media(max-width:600px){.pid-doc{align-items:flex-start;flex-direction:column}.pid-doc .pid-doc-actions{align-self:flex-end}}
