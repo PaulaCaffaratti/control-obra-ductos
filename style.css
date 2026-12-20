@@ -73,3 +73,16 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .general-board .legend button{font-size:12px;padding:2px 0}
 @media(max-width:1000px){.general-board .dashboard-grid{grid-template-columns:1fr}.general-board .chart-body{justify-content:flex-start}.general-board .donut{width:165px}}
 @media(max-width:740px){.general-board .dashboard-grid{gap:12px}.general-board .metric{min-height:94px;padding:12px}.general-board .dashboard-grid .panel{padding:15px}.general-board .chart-body{gap:14px}.general-board .barrow{grid-template-columns:minmax(64px,100px) minmax(24px,1fr) 73px;gap:7px}.general-board .chart-body{justify-content:center}.general-board .legend{min-width:155px;flex:1}.general-board .donut{width:132px}}
+
+/* V4.18 · Planos P&ID por PO */
+.pid-card-action{border-top:1px solid var(--line);margin-top:15px;padding-top:12px;display:flex;justify-content:flex-end}
+.pid-card-action .secondary{color:var(--accent);width:100%;text-align:center;justify-content:center}
+.pid-upload{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:9px;padding:14px;margin-bottom:18px}
+.pid-upload .field{flex:1 1 230px;margin:0;min-width:0}
+.pid-upload small{width:100%;color:var(--muted)}
+.pid-doc{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:13px 0}
+.pid-doc>div{min-width:0;overflow-wrap:anywhere}
+.pid-doc small{display:block;color:var(--muted);margin-top:4px}
+.pid-doc button{flex-shrink:0}
+.pid-frame{height:65vh}
+@media(max-width:600px){.pid-frame{height:50vh}.pid-upload .primary{width:100%}}
