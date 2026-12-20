@@ -52,3 +52,24 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .po-pending-link b{color:var(--amber)}.po-pending-link:hover{border-color:var(--accent)}
 .po-scope-chip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;font-size:13px;margin:6px 0;color:var(--text)}
 @media(max-width:850px){.po-executive-grid{grid-template-columns:1fr;gap:12px}.po-executive{padding:16px}.po-kpi-caption{min-height:0}}
+/* V4.16: executive overview, without the redundant delivery table. */
+.general-board .heading{margin-bottom:15px}
+.general-board .importline{margin-bottom:12px}
+.general-board .metrics{margin-bottom:16px}
+.general-board .metric{min-height:105px;padding:16px;gap:6px}
+.general-board .dashboard-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-bottom:0;align-items:stretch}
+.general-board .dashboard-grid .panel{padding:20px}
+.general-board .dashboard-grid .subtitle{margin-bottom:15px}
+.general-board .barrow{grid-template-columns:minmax(85px,120px) minmax(30px,1fr) minmax(70px,85px);gap:10px;margin:13px 0}
+.general-po-value{display:flex;gap:5px;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
+.general-po-value small{color:var(--muted);font-size:10px}
+.general-board .barrow .general-po-value b{text-align:right}
+.general-board .chart-body{gap:18px}
+.general-board .donut{width:clamp(132px,12vw,190px);height:auto;aspect-ratio:1}
+.general-board .hole{width:70%;height:70%}
+.general-board .hole strong{font-size:clamp(25px,2.4vw,34px)}
+.general-board .legend{min-width:180px;gap:10px}
+.general-board .legend i{flex:none}
+.general-board .legend button{font-size:12px;padding:2px 0}
+@media(max-width:1000px){.general-board .dashboard-grid{grid-template-columns:1fr}.general-board .chart-body{justify-content:flex-start}.general-board .donut{width:165px}}
+@media(max-width:740px){.general-board .dashboard-grid{gap:12px}.general-board .metric{min-height:94px;padding:12px}.general-board .dashboard-grid .panel{padding:15px}.general-board .chart-body{gap:14px}.general-board .barrow{grid-template-columns:minmax(64px,100px) minmax(24px,1fr) 73px;gap:7px}.general-board .chart-body{justify-content:center}.general-board .legend{min-width:155px;flex:1}.general-board .donut{width:132px}}
