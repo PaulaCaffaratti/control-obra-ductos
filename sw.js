@@ -1,4 +1,4 @@
-const CACHE='control-obra-shell-v4.9';
+const CACHE='control-obra-shell-v4.10';
 const SHELL=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('control-obra-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -12,6 +12,6 @@ self.addEventListener('fetch',event=>{
  }
  if(allowed.includes(url.pathname)){
   const canonical=new URL(url.pathname,self.location.origin).href;
-  event.respondWith(caches.match(canonical).then(cached=>cached||fetch(request)));
+  event.respondWith(fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(c=>c.put(canonical,copy)).catch(()=>{});}return response}).catch(()=>caches.match(canonical)));
  }
 });
