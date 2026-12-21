@@ -92,3 +92,10 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .pid-doc-actions .dangerbtn{color:var(--red);background:transparent}
 .pid-doc-actions .dangerbtn:hover{background:var(--soft)}
 @media(max-width:600px){.pid-doc{align-items:flex-start;flex-direction:column}.pid-doc .pid-doc-actions{align-self:flex-end}}
+
+/* V4.20 · Alcance vigente por PO */
+.scope-out{margin-top:20px}
+.scope-out summary{cursor:pointer;font-weight:650;color:var(--text)}
+.scope-out summary .badge{margin-left:8px}
+.scope-out[open] summary{margin-bottom:14px}
+.scope-out .table-wrap{margin-top:12px}
