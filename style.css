@@ -154,3 +154,14 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .pickup-summary{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:18px 0 12px}
 .pickup-summary h3{margin:0 0 4px}
 @media(max-width:680px){.pickup-controls{grid-template-columns:1fr}.pickup-controls button{width:100%}}
+
+/* V4.32 · Estado compartido de solicitudes de retiro */
+.pickup-request-state{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:8px}
+.pickup-request-badge{display:inline-flex;gap:5px;align-items:center;padding:4px 7px;border-radius:5px;color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent);font-size:12px;font-weight:700}
+.pickup-request-unmarked{color:var(--muted);font-size:12px}
+.pickup-request-warning{color:var(--amber);font-weight:600}
+.pickup-request-actions{display:flex;gap:6px;flex-wrap:wrap}
+.pickup-request-check{border:1px solid var(--line);border-radius:5px;background:var(--surface);padding:5px 8px;color:var(--accent);font-size:12px;font-weight:650}
+.pickup-request-check.checked{color:var(--green)}
+.pickup-request-check:hover{border-color:currentColor}
+.pickup-request-check:disabled{opacity:.6;cursor:wait}
