@@ -165,3 +165,6 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .pickup-request-check.checked{color:var(--green)}
 .pickup-request-check:hover{border-color:currentColor}
 .pickup-request-check:disabled{opacity:.6;cursor:wait}
+
+/* V4.33 · Diferenciar servicios de materiales */
+.overdue-kind-note{display:block;margin-top:6px;color:var(--muted);font-size:12px;font-weight:600}
