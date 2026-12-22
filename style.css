@@ -117,3 +117,20 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .overdue-table td:nth-child(3){white-space:normal;min-width:200px;max-width:360px;overflow-wrap:anywhere}
 .overdue-table td:not(:nth-child(3)){white-space:nowrap}
 @media(max-width:600px){.overdue-group-head{align-items:flex-start;gap:8px}.overdue-toolbar .primary{width:100%}}
+
+/* V4.23 · Pendientes de AC, tabla compacta */
+.pending-ac-table{width:100%;min-width:590px;border-collapse:collapse}
+.pending-ac-table th,.pending-ac-table td{font-size:12px;text-align:left;padding:9px 10px}
+.pending-ac-table td:nth-child(2){white-space:normal;min-width:180px;max-width:340px;overflow-wrap:anywhere}
+.pending-ac-table td:not(:nth-child(2)){white-space:nowrap}
+.pending-ac-table td.supply-qty{text-align:right;font-variant-numeric:tabular-nums}
+
+/* V4.24 · Sectores y leyenda interactivos */
+.donut[data-action="supply-donut"]{cursor:pointer}
+.donut[data-action="supply-donut"] .hole{cursor:default}
+.legend button[data-supply-status]:hover,.legend button[data-supply-status]:focus-visible{background:var(--soft);border-radius:6px}
+
+/* V4.25 · Tablas con varias cantidades */
+.pending-ac-table th{white-space:normal}
+.pending-ac-table:has(td.supply-qty:nth-child(5)){min-width:720px}
+.pending-ac-table:has(td.supply-qty:nth-child(6)){min-width:820px}
