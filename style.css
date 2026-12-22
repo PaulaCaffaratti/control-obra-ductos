@@ -99,3 +99,21 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .scope-out summary .badge{margin-left:8px}
 .scope-out[open] summary{margin-bottom:14px}
 .scope-out .table-wrap{margin-top:12px}
+
+/* V4.21 · Reclamos de entregas vencidas */
+.general-board .overdue-metric{display:flex;flex-direction:column;gap:8px}
+.overdue-metric-main{display:grid;gap:6px;flex:1;width:100%;text-align:left;padding:0}
+.overdue-metric-main label{cursor:pointer}
+.overdue-report-btn{padding:6px 8px;border:1px solid var(--line);background:var(--soft);color:var(--accent);font-weight:650;font-size:12px;border-radius:6px;white-space:normal;text-align:center}
+.overdue-report-btn:hover{border-color:var(--accent)}
+.overdue-toolbar{display:flex;justify-content:flex-end;margin-bottom:6px}
+.overdue-group{padding:15px 0;border-top:1px solid var(--line)}
+.overdue-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.overdue-group-head h3{margin:0 0 4px}
+.overdue-actions{display:flex;gap:7px;flex-wrap:wrap}
+.overdue-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:7px}
+.overdue-table{min-width:590px;width:100%;border-collapse:collapse}
+.overdue-table th,.overdue-table td{padding:9px 10px;font-size:11px;text-align:left}
+.overdue-table td:nth-child(3){white-space:normal;min-width:200px;max-width:360px;overflow-wrap:anywhere}
+.overdue-table td:not(:nth-child(3)){white-space:nowrap}
+@media(max-width:600px){.overdue-group-head{align-items:flex-start;gap:8px}.overdue-toolbar .primary{width:100%}}
