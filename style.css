@@ -134,3 +134,14 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .pending-ac-table th{white-space:normal}
 .pending-ac-table:has(td.supply-qty:nth-child(5)){min-width:720px}
 .pending-ac-table:has(td.supply-qty:nth-child(6)){min-width:820px}
+
+/* V4.26 · Indicador recibido/pedido */
+.pending-ac-table.reception-table{min-width:560px}
+.pending-ac-table.reception-table th:first-child,.pending-ac-table.reception-table td:first-child{white-space:nowrap}
+.supply-receipt-cell{min-width:90px;text-align:center!important}
+.supply-receipt{display:flex;flex-direction:column;gap:5px;align-items:center;padding:5px 8px;border-radius:6px;background:color-mix(in srgb,currentColor 10%,transparent);font-variant-numeric:tabular-nums;min-width:76px}
+.supply-receipt b{font-weight:700;white-space:nowrap}
+.supply-receipt-track{height:4px;width:100%;background:color-mix(in srgb,currentColor 20%,transparent);border-radius:10px;overflow:hidden}
+.supply-receipt-track>span{display:block;height:100%;background:currentColor;border-radius:10px}
+.supply-receipt.unknown{color:var(--muted)}
+.supply-receipt.unknown .supply-receipt-track{display:none}
