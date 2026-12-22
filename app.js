@@ -123,22 +123,22 @@ function poScopeChip(){
  const f=state.filters.suministros,key=f.po_scope;if(!f.scope_po&&(!key||!PO_SCOPES[key]))return '';
  return '<div class="po-scope-chip"><span>'+(f.scope_po?'Alcance PO '+esc(f.scope_po):'')+(key&&PO_SCOPES[key]?' · '+esc(PO_SCOPES[key][0]):'')+'</span>'+btn('po-clear-scope','Quitar filtro')+'</div>';
 }
-function poBar(n,total,cls='green'){
- const w=total>0?Math.min(100,Math.max(0,n/total*100)):0;
- return '<div class="po-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(w)+'"><span class="po-seg '+cls+'" style="width:'+w+'%"></span></div>';
+// V4.37: the primary semicircle opens the corresponding received/paid list.
+function poGauge(value,total,key,caption){
+ const ratio=total>0?Math.max(0,Math.min(100,value/total*100)):0;
+ const percentage=total>0?Math.round(ratio)+'%':'—';
+ return '<button class="po-gauge-link" data-action="po-scope" data-scope="'+key+'" aria-label="Ver '+esc(PO_SCOPES[key][0])+': '+esc(caption)+' ('+percentage+')"><svg class="po-gauge" viewBox="0 0 260 149" aria-hidden="true" focusable="false"><path class="po-gauge-track" d="M 20 130 A 110 110 0 0 1 240 130" pathLength="100"/>'+(ratio>0?'<path class="po-gauge-fill" d="M 20 130 A 110 110 0 0 1 240 130" pathLength="100" stroke-dasharray="'+ratio+' 100"/>':'')+'<text class="po-gauge-number" x="130" y="119" text-anchor="middle">'+percentage+'</text></svg><span class="po-kpi-caption">'+esc(caption)+'</span></button>';
 }
-function poMetricLink(label,count,key,tone){
- return '<button class="po-key-row" data-action="po-scope" data-scope="'+key+'" aria-label="Ver '+esc(label)+' ('+count+')" data-tone="'+tone+'"><span class="po-bill-count">'+count+'</span><span class="po-bill-label">'+esc(label)+'</span><span class="po-arrow" aria-hidden="true">›</span></button>';
+function poMetricLink(label,count,key,title=''){
+ return '<button class="po-secondary-link" data-action="po-scope" data-scope="'+key+'" aria-label="Ver '+esc(label)+' ('+count+')"'+(title?' title="'+esc(title)+'"':'')+'><span class="po-secondary-count">'+count+'</span><span class="po-secondary-label">'+esc(label)+' <span class="po-arrow" aria-hidden="true">›</span></span></button>';
 }
-function poPendingBadge(count,key,label){
- return '<button class="po-pending-badge" data-action="po-scope" data-scope="'+key+'" aria-label="Ver '+count+' '+esc(label)+'"><span aria-hidden="true">●</span> '+count+' '+(count===1?'pendiente':'pendientes')+' <span aria-hidden="true">›</span></button>';
+function poPendingBadge(count,key){
+ const label=count===1?'Pendiente':'Pendientes';
+ return '<button class="po-pending-badge'+(count?'':' is-clear')+'" data-action="po-scope" data-scope="'+key+'" aria-label="Ver '+esc(PO_SCOPES[key][0])+': '+count+'"><span>'+label+'</span><span class="po-pending-value">'+count+' <span class="po-arrow" aria-hidden="true">›</span></span></button>';
 }
 function poExecutiveCards(ms){
- const n=ms.length,rec=ms.filter(complete).length,b=billingSummary(ms),step=poProgressSteps(ms),pctRec=n?Math.round(rec/n*100):null;
- const keys={SOLPED:'solped',AC:'ac',Recibidas:'received'};
- const billRows=[['Cobrado total',b.total,'billingTotal','green'],['Cobrado parcial',b.partial,'billingPartial','blue'],['Pendiente de cobro',b.pending,'billingPending','amber'],['No aplica',b.na,'billingNA','neutral'],...(b.review?[['Revisar cobro',b.review,'billingReview','review']]:[])];
- const segments=[[b.total,'green'],[b.partial,'blue'],[b.pending,'amber'],[Math.max(0,b.applicable-b.total-b.partial-b.pending),'review']];
- return '<div class="po-executive-grid"><section class="panel po-executive"><h2>Avance de recepción</h2><div class="po-headline"><div class="po-main-number green">'+(pctRec===null?'—':pctRec+'%')+'</div>'+(n-rec?poPendingBadge(n-rec,'receptionPending','posiciones pendientes de recepción'):'')+'</div><p class="po-kpi-caption">'+rec+' de '+n+' posiciones recibidas</p><div class="po-steps">'+step.map(([label,x])=>'<button class="po-step-link" data-action="po-scope" data-scope="'+keys[label]+'" '+(['SOLPED','AC'].includes(label)?'title="Incluye stock PIA / PIAS / Obrador"':'')+'><span class="po-step-line"><span>'+(label==='Recibidas'?'Recepción':label)+'</span><b>'+x+' / '+n+'</b><span class="po-step-percent">'+(n?Math.round(x/n*100)+'%':'—')+'</span><span class="po-arrow" aria-hidden="true">›</span></span>'+poBar(x,n,label==='Recibidas'?'green':'blue')+'</button>').join('')+'</div></section><section class="panel po-executive"><h2>Avance de cobro · alcance vigente</h2><div class="po-headline"><div class="po-main-number green">'+(b.pct===null?'—':b.pct+'%')+'</div>'+(b.pending?poPendingBadge(b.pending,'billingPending','posiciones pendientes de cobro'):'')+'</div><p class="po-kpi-caption">'+b.total+' de '+b.applicable+' posiciones aplicables cobradas en su totalidad</p><div class="po-bar po-billing-bar" aria-label="Distribución de cobro de posiciones aplicables">'+(b.applicable?segments.map(([v,c])=>'<span class="po-seg '+c+'" style="width:'+(v/b.applicable*100)+'%"></span>').join(''):'')+'</div><div class="po-bill-rows">'+billRows.map(([label,x,key,c])=>poMetricLink(label,x,key,c)).join('')+'</div></section></div>';
+ const n=ms.length,rec=ms.filter(complete).length,b=billingSummary(ms),step=poProgressSteps(ms);
+ return '<div class="po-executive-grid"><section class="panel po-executive"><h2>Avance de recepción</h2>'+poGauge(rec,n,'received',rec+' de '+n+' posiciones recibidas')+poPendingBadge(n-rec,'receptionPending')+'<div class="po-secondary-grid">'+poMetricLink('SOLPED',step[0][1]+' / '+n,'solped','Incluye stock PIA / PIAS / Obrador')+poMetricLink('AC',step[1][1]+' / '+n,'ac','Incluye stock PIA / PIAS / Obrador')+'</div></section><section class="panel po-executive"><h2>Avance de cobro</h2>'+poGauge(b.total,b.applicable,'billingTotal',b.total+' de '+b.applicable+' posiciones cobradas en su totalidad')+poPendingBadge(b.pending,'billingPending')+'<div class="po-secondary-grid">'+poMetricLink('Cobro parcial',b.partial,'billingPartial')+poMetricLink('No aplica',b.na,'billingNA')+'</div>'+(b.review?'<div class="po-review-row">'+poMetricLink('Revisar cobro',b.review,'billingReview')+'</div>':'')+'</section></div>';
 }
 function poProgressSteps(ms){return [['SOLPED',ms.filter(m=>stock(m)||validSP(m)).length],['AC',ms.filter(m=>stock(m)||issuedAC(m)).length],['Recibidas',ms.filter(complete).length]]}
 function scopeOutPanel(po){let ms=scopeOut(state.data.materials,po);if(!ms.length)return '';return '<details class="panel scope-out"><summary>Materiales fuera del alcance <span class="badge muted">'+ms.length+'</span></summary><p class="muted">Sobrantes o reasignados. Se mantiene el seguimiento de compra original.</p>'+materialTable(ms,true)+mobileMaterials(ms)+'</details>'}
