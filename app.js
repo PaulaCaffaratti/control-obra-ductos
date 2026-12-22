@@ -534,15 +534,15 @@ async function copyOverdue(key){
  if(!ok)throw Error('No se pudo copiar. Descargá el CSV del proveedor.');toast('Datos copiados como texto · '+g.name);
 }
 
-// V4.27 · Consultas de recepción acumulada sin duplicar el gráfico.
+// V4.29 · Pendiente visual de compras y stock.
 const SUPPLY_STATUS_QUANTITIES={
  'Recibido':[['Recepción','receipt'],['Cantidad pendiente',19]],
  'Pendiente de SOLPED':[['Cantidad requerida',17]],
  'Pendiente de AC':[['Cantidad requerida',17]],
- 'Pendiente de entrega':[['Recepción','receipt'],['Cantidad pendiente',19]],
- 'Pendiente de envío stock':[['Recepción','receipt'],['Cantidad pendiente',19]]
+ 'Pendiente de entrega':[['Pendiente / total','pendingRatio']],
+ 'Pendiente de envío stock':[['Pendiente / total','pendingRatio']]
 };
-function supplyReceptionView(statusName){return SUPPLY_STATUS_QUANTITIES[statusName].some(([,k])=>k==='receipt')}
+function supplyReceptionView(statusName){return SUPPLY_STATUS_QUANTITIES[statusName].some(([,k])=>k==='receipt'||k==='pendingRatio')}
 function supplyStatusHeaders(statusName){
  return ['PO','Descripción del material','Unidad',...SUPPLY_STATUS_QUANTITIES[statusName].map(([label])=>label),...(supplyReceptionView(statusName)?[]:['SP']),'AC'];
 }
@@ -560,17 +560,24 @@ function supplyReceiptInfo(m){
  const valid=Number.isFinite(asked)&&asked>0&&Number.isFinite(received)&&received>=0;
  return {label:supplyQuantity(a[18])+' / '+supplyQuantity(a[17]),tone:valid?(received>=asked?'green':'red'):'unknown',pct:valid?Math.min(100,Math.max(0,received/asked*100)):0};
 }
-function supplyReceiptCell(m){
- const r=supplyReceiptInfo(m),title=r.tone==='green'?'Recepción completa':r.tone==='red'?'Recepción incompleta':'Cantidad sin informar o no válida';
+function supplyPendingInfo(m){
+ const a=m.a,asked=Number(String(a[17]??'').trim().replace(',','.')),rawRec=String(a[18]??'').trim(),received=rawRec?Number(rawRec.replace(',','.')):0;
+ const valid=Number.isFinite(asked)&&asked>0&&Number.isFinite(received)&&received>=0;
+ const left=valid?pending(m):null;
+ return {label:supplyQuantity(left)+' / '+supplyQuantity(a[17]),tone:valid?(left>0?'red':'green'):'unknown',pct:valid?Math.min(100,Math.max(0,left/asked*100)):0};
+}
+function supplyReceiptCell(m,kind='receipt'){
+ const isPending=kind==='pendingRatio',r=isPending?supplyPendingInfo(m):supplyReceiptInfo(m);
+ const title=r.tone==='unknown'?'Cantidad sin informar o no válida':isPending?(r.tone==='red'?'Cantidad pendiente sobre total pedido':'Sin pendiente'):(r.tone==='green'?'Recepción completa':'Recepción incompleta');
  return '<div class="supply-receipt '+r.tone+'" title="'+title+'" aria-label="'+esc(r.label+' · '+title)+'"><b>'+esc(r.label)+'</b><span class="supply-receipt-track" aria-hidden="true"><span style="width:'+r.pct+'%"></span></span></div>';
 }
 function supplyStatusCells(m,statusName){
- const a=m.a,p=poLabel(a[0]),qty=SUPPLY_STATUS_QUANTITIES[statusName].map(([,k])=>k==='receipt'?supplyReceiptInfo(m).label:k===19?(String(a[17]??'').trim()&&Number.isFinite(Number(String(a[17]).replace(',','.')))?supplyQuantity(pending(m)):'—'):supplyQuantity(a[k]));
+ const a=m.a,p=poLabel(a[0]),qty=SUPPLY_STATUS_QUANTITIES[statusName].map(([,k])=>k==='receipt'?supplyReceiptInfo(m).label:k==='pendingRatio'?supplyPendingInfo(m).label:k===19?(String(a[17]??'').trim()&&Number.isFinite(Number(String(a[17]).replace(',','.')))?supplyQuantity(pending(m)):'—'):supplyQuantity(a[k]));
  return [p==='Sin PO'?p:'PO '+p,a[14],a[16],...qty,...(supplyReceptionView(statusName)?[]:[a[7]]),a[11]].map(v=>String(v??'').trim()||'—');
 }
 function supplyStatusTableCell(m,statusName,v,i){
- const k=SUPPLY_STATUS_QUANTITIES[statusName][i-3]?.[1];
- return '<td'+(k==='receipt'?' class="supply-receipt-cell"':k!==undefined?' class="supply-qty"':'')+'>'+(k==='receipt'?supplyReceiptCell(m):esc(v))+'</td>';
+ const k=SUPPLY_STATUS_QUANTITIES[statusName][i-3]?.[1],visual=k==='receipt'||k==='pendingRatio';
+ return '<td'+(visual?' class="supply-receipt-cell"':k!==undefined?' class="supply-qty"':'')+'>'+(visual?supplyReceiptCell(m,k):esc(v))+'</td>';
 }
 const SUPPLY_STATUS_COLORS=[['Recibido','#168461'],['Vencido','#c44755'],['Pendiente de SOLPED','#9aabb9'],['Pendiente de AC','#ba8f48'],['Pendiente de entrega','#387ea9'],['Pendiente de envío stock','#879f62']];
 function supplyStatusSegments(ms){
