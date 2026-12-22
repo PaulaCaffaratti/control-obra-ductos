@@ -168,3 +168,12 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 
 /* V4.33 · Diferenciar servicios de materiales */
 .overdue-kind-note{display:block;margin-top:6px;color:var(--muted);font-size:12px;font-weight:600}
+
+/* V4.35 · Cantidades centradas y proveedores desplegables */
+.pending-ac-table th.supply-qty,.pending-ac-table td.supply-qty,.overdue-table th.overdue-qty,.overdue-table td.overdue-qty{text-align:center;font-variant-numeric:tabular-nums}
+.overdue-toolbar{flex-wrap:wrap;gap:8px}
+.overdue-detail>summary{cursor:pointer;color:var(--accent);font-weight:650;font-size:13px;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:7px}
+.overdue-detail[open]>summary{margin-bottom:10px}
+.bulk-pickup-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin:12px 0}
+.bulk-pickup-options label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:8px;font-size:13px}
+.bulk-pickup-options input{width:auto;min-width:0;accent-color:var(--accent)}
