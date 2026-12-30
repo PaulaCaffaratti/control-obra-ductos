@@ -202,7 +202,7 @@ function originalConfigDialog(){dialog('Cuenta y conexión','Configuración segu
 function exportCsv(){let k=state.tab==='seguimiento',data=k?state.data.tasks.filter(t=>{let f=state.filters.seguimiento;return (!f.q||norm(t.a.join(' ')).includes(norm(f.q)))&&(!f.po||String(t.a[0])===f.po)&&(!f.status||taskStatus(t)===f.status)&&(!f.owner||String(t.a[1])===f.owner)&&(!f.importance||String(t.a[3]).trim()===f.importance)}):filterMS();let escapeCsv=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';let lines=[k?TH:[...MH,'ID MATERIAL','ALCANCE PO','Destino de montaje','Origen del destino','Estado de cobro','Cantidad cobrada','Cantidad pendiente de cobro','% cobrado'],...data.map(m=>k?m.a:[...m.a,m.materialId||'',m.excelScope||'',destination(m),destinationInfo(m).source,billingInfo(m).state,billingInfo(m).charged,billingInfo(m).pending,billingInfo(m).pct])].map(r=>r.map(escapeCsv).join(';')).join('\r\n');let url=URL.createObjectURL(new Blob(['\ufeff'+lines],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=k?'seguimiento.csv':'suministros.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 let pendingImport=null;
 $('#file').addEventListener('change',async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;try{if(!canOnlineEdit())throw Error('Sincronizá las recepciones pendientes y conectate antes de actualizar el Excel.');toast('Leyendo Excel localmente…');let data=await readXlsx(file),base=state.mode==='demo'?{materials:[],tasks:[]}:state.data,merged=mergeData(base,data);pendingImport=merged.data;pendingImport.imports=[...(base.imports||[]),{file:file.name,at:new Date().toISOString(),rows:data.materials.length,source:'Suministros',added:merged.added,updated:merged.changed}].slice(-30);dialog('Confirmar importación',file.name,'<p><b>'+data.materials.length+'</b> posiciones de Suministros detectadas.</p><p>'+merged.added+' posiciones nuevas · '+merged.changed+' existentes actualizadas.</p><p>'+merged.data.materials.filter(m=>active(m)&&scopePO(m)===null).length+' sobrantes · '+merged.data.materials.filter(m=>active(m)&&scopePO(m)!==null&&scopeChanged(m)).length+' reasignados a otro PO.</p><p>'+merged.migrated+' IDs asignados a posiciones históricas · '+merged.restored+' posiciones restauradas del historial.</p><p>'+merged.duplicates+' duplicados de la misma fila conciliados · '+merged.archived+' filas antiguas sin coincidencia archivadas.</p><p>El último Excel define el listado vigente y cada ID MATERIAL identifica una posición. Después de la primera vinculación, no se recurre al número de fila ni a la descripción para identificar materiales. Se conservan las recepciones, fotos y cambios web de las coincidencias; las filas antiguas sin coincidencia quedan en un historial privado y no cuentan en los indicadores. Revisá las cifras antes de confirmar.</p><p class="private-note">Solo se importa la hoja Suministros. Las demás hojas se ignoran. No se importan imágenes incrustadas. '+(merged.removedTasks?'Al confirmar se eliminarán '+merged.removedTasks+' gestiones antiguas de Seguimiento. ':'')+' '+(state.mode==='cloud'?'Se guardará en Supabase.':'Los datos quedarán temporalmente en este navegador; no se publican.')+'</p><div class="actions">'+btn('confirmimport','Confirmar importación','primary')+btn('close','Cancelar')+'</div>')}catch(err){toast(err.message)}});
-document.addEventListener('click',async e=>{let el=e.target.closest('[data-tab],[data-action],[data-filter],[data-taskfilter],[data-po],[data-id],[data-sort]');if(!el||el.disabled||bulkPhotoBusy||pidBusy)return;try{if(el.dataset.tab)return switchTab(el.dataset.tab);if(el.dataset.filter!==undefined){if(el.dataset.filter==='Con AC')return showACList();Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.filters.suministros.status=el.dataset.filter;state.view='table';return switchTab('suministros')}if(el.dataset.taskfilter){state.filters.seguimiento.status=el.dataset.taskfilter;state.page=1;return render()}if(el.dataset.po!==undefined){state.tab='po';state.po=el.dataset.po;state.sort=null;render();return window.scrollTo(0,0)}if(el.dataset.sort!==undefined){let k=Number(el.dataset.sort);state.sort={k,asc:state.sort?.k===k?!state.sort.asc:true};return render()}if(el.dataset.kind){return el.dataset.kind==='m'?detailMaterial(el.dataset.id):detailTask(el.dataset.id)}let act=el.dataset.action;switch(act){case 'reader-filters':showReaderFilters();break;case 'reader-col':showReaderColumn(Number(el.dataset.col));break;case 'reader-col-apply':applyReaderColumn(Number(el.dataset.col),el.dataset.value);break;case 'reader-clear':Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.page=1;$('#modal').close();render();break;case 'bulk-photos':showBulkPhotos();break;case 'bulk-photos-confirm':await uploadBulkPhotos();break;case 'pending-ac-report':showPendingACReport();break;case 'supply-status-report':showSupplyStatusReport(el.dataset.supplyStatus);break;case 'supply-donut':openDonutStatus(e,el);break;case 'overdue-report':showOverdueReport();break;case 'overdue-download-all':downloadOverdue();break;case 'overdue-download-services':downloadOverdue(undefined,'service');break;case 'overdue-download':downloadOverdue(el.dataset.providerKey,el.dataset.overdueKind);break;case 'overdue-copy':await copyOverdue(el.dataset.providerKey,el.dataset.overdueKind);break;case 'pickup-report':showPickupReport();break;case 'pickup-generate':generatePickupReport();break;case 'pickup-copy':await copyPickupReport(el.dataset.providerKey,el.dataset.cutoff);break;case 'pickup-request-toggle':await setPickupRequest(el.dataset.providerKey,el.dataset.cutoff||'',el.dataset.markAction,el);break;case 'pickup-bulk':showBulkPickupReport();break;case 'pickup-bulk-preview':previewBulkPickup();break;case 'pickup-bulk-save':await saveBulkPickup(el);break;case 'pid-list':await showPIDList(el.dataset.pidPo);break;case 'pid-upload':await uploadPID(el.dataset.pidPo);break;case 'pid-open':await openPID(el.dataset.pidPo,el.dataset.pidKey);break;case 'pid-delete':await deletePID(el.dataset.pidPo,el.dataset.pidKey);break;case 'ac-list':await showACList();break;case 'ac-pdf':await openAC(el.dataset.ac);break;case 'ac-upload':showACUpload(el.dataset.ac||'');break;case 'ac-files':await selectACFiles();break;case 'ac-upload-confirm':await uploadACFiles();break;case 'ac-positions':openACPositions(el.dataset.ac);break;case 'theme':{let t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('controlObraTheme',t)}catch{}break}case 'config':configDialog();break;case 'close':$('#modal').close();pendingImport=null;break;case 'import':if(canOnlineEdit())$('#file').click();break;case 'confirmimport':if(pendingImport){await commit(pendingImport);pendingImport=null;$('#modal').close();toast('Importación finalizada');}break;case 'archive-export':exportMaterialArchive();break;case 'reload':await loadCloud();toast('Datos actualizados');break;case 'sync':showSync();break;case 'syncnow':await synchronize();showSync();break;case 'vaultlock':await lockVault();break;case 'vaultremove':await removeVault();break;case 'viewphoto':await viewPhoto(el.dataset.path,el.dataset.op);break;case 'returnmat':detailMaterial(el.dataset.mid);break;case 'dropop':await removeOperation(el.dataset.op);showSync();break;case 'rebaseop':await reviewOperation(el.dataset.op,false);showSync();break;case 'photosonly':await reviewOperation(el.dataset.op,true);showSync();break;case 'logout':await lockVault();break;case 'alerts':Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.filters.suministros.status='Prioritarias';switchTab('suministros');break;case 'backpo':state.po='';render();break;case 'po-scope':{let p=state.po,key=el.dataset.scope;if(!p||!PO_SCOPES[key])break;Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.filters.suministros.scope_po=p;state.filters.suministros.po_scope=key;state.view='table';switchTab('suministros');break}case 'po-clear-scope':state.filters.suministros.po_scope='';state.filters.suministros.scope_po='';state.page=1;render();break;case 'po-materials':case 'location-materials':{let p=state.po;Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.filters.suministros.scope_po=p;state.filters.suministros.destination=el.dataset.destination||'';state.view='table';switchTab('suministros');break}case 'bulk-destination':bulkDestination();break;case 'clear':Object.keys(state.filters[state.tab]).forEach(k=>state.filters[state.tab][k]='');state.page=1;render();break;case 'prev':state.page=Math.max(1,state.page-1);render();break;case 'next':state.page++;render();break;case 'view':state.view=state.view==='table'?'indicators':'table';render();break;case 'export':if(!readerView())exportCsv();break;case 'newtask':break}}catch(err){toast(err.message)}});
+document.addEventListener('click',async e=>{let el=e.target.closest('[data-tab],[data-action],[data-filter],[data-taskfilter],[data-po],[data-id],[data-sort]');if(!el||el.disabled||bulkPhotoBusy||pidBusy)return;try{if(el.dataset.tab)return switchTab(el.dataset.tab);if(el.dataset.filter!==undefined){if(el.dataset.filter==='Con AC')return showACList();Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.filters.suministros.status=el.dataset.filter;state.view='table';return switchTab('suministros')}if(el.dataset.taskfilter){state.filters.seguimiento.status=el.dataset.taskfilter;state.page=1;return render()}if(el.dataset.po!==undefined){state.tab='po';state.po=el.dataset.po;state.sort=null;render();return window.scrollTo(0,0)}if(el.dataset.sort!==undefined){let k=Number(el.dataset.sort);state.sort={k,asc:state.sort?.k===k?!state.sort.asc:true};return render()}if(el.dataset.kind){return el.dataset.kind==='m'?detailMaterial(el.dataset.id):detailTask(el.dataset.id)}let act=el.dataset.action;switch(act){case 'reader-filters':showReaderFilters();break;case 'reader-col':showReaderColumn(Number(el.dataset.col));break;case 'reader-col-apply':applyReaderColumn(Number(el.dataset.col),el.dataset.value);break;case 'reader-clear':Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.page=1;$('#modal').close();render();break;case 'bulk-photos':showBulkPhotos();break;case 'bulk-photos-confirm':await uploadBulkPhotos();break;case 'pending-ac-report':showPendingACReport();break;case 'supply-status-report':showSupplyStatusReport(el.dataset.supplyStatus);break;case 'supply-donut':openDonutStatus(e,el);break;case 'overdue-report':showOverdueReport();break;case 'overdue-download-all':downloadOverdue();break;case 'overdue-download-services':downloadOverdue(undefined,'service');break;case 'overdue-download':downloadOverdue(el.dataset.providerKey,el.dataset.overdueKind);break;case 'overdue-copy':await copyOverdue(el.dataset.providerKey,el.dataset.overdueKind);break;case 'pickup-report':showPickupReport();break;case 'pickup-generate':generatePickupReport();break;case 'pickup-copy':await copyPickupReport(el.dataset.providerKey,el.dataset.cutoff);break;case 'pickup-uncovered-report':showPickupUncovered(el.dataset.providerKey);break;case 'pickup-uncovered-copy':await copyPickupUncovered(el.dataset.providerKey);break;case 'pickup-request-toggle':await setPickupRequest(el.dataset.providerKey,el.dataset.cutoff||'',el.dataset.markAction,el);break;case 'pickup-bulk':showBulkPickupReport();break;case 'pickup-bulk-preview':previewBulkPickup();break;case 'pickup-bulk-save':await saveBulkPickup(el);break;case 'pid-list':await showPIDList(el.dataset.pidPo);break;case 'pid-upload':await uploadPID(el.dataset.pidPo);break;case 'pid-open':await openPID(el.dataset.pidPo,el.dataset.pidKey);break;case 'pid-delete':await deletePID(el.dataset.pidPo,el.dataset.pidKey);break;case 'ac-list':await showACList();break;case 'ac-pdf':await openAC(el.dataset.ac);break;case 'ac-upload':showACUpload(el.dataset.ac||'');break;case 'ac-files':await selectACFiles();break;case 'ac-upload-confirm':await uploadACFiles();break;case 'ac-positions':openACPositions(el.dataset.ac);break;case 'theme':{let t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('controlObraTheme',t)}catch{}break}case 'config':configDialog();break;case 'close':$('#modal').close();pendingImport=null;break;case 'import':if(canOnlineEdit())$('#file').click();break;case 'confirmimport':if(pendingImport){await commit(pendingImport);pendingImport=null;$('#modal').close();toast('Importación finalizada');}break;case 'archive-export':exportMaterialArchive();break;case 'reload':await loadCloud();toast('Datos actualizados');break;case 'sync':showSync();break;case 'syncnow':await synchronize();showSync();break;case 'vaultlock':await lockVault();break;case 'vaultremove':await removeVault();break;case 'viewphoto':await viewPhoto(el.dataset.path,el.dataset.op);break;case 'returnmat':detailMaterial(el.dataset.mid);break;case 'dropop':await removeOperation(el.dataset.op);showSync();break;case 'rebaseop':await reviewOperation(el.dataset.op,false);showSync();break;case 'photosonly':await reviewOperation(el.dataset.op,true);showSync();break;case 'logout':await lockVault();break;case 'alerts':Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.filters.suministros.status='Prioritarias';switchTab('suministros');break;case 'backpo':state.po='';render();break;case 'po-scope':{let p=state.po,key=el.dataset.scope;if(!p||!PO_SCOPES[key])break;Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.filters.suministros.scope_po=p;state.filters.suministros.po_scope=key;state.view='table';switchTab('suministros');break}case 'po-clear-scope':state.filters.suministros.po_scope='';state.filters.suministros.scope_po='';state.page=1;render();break;case 'po-materials':case 'location-materials':{let p=state.po;Object.keys(state.filters.suministros).forEach(k=>state.filters.suministros[k]='');state.filters.suministros.scope_po=p;state.filters.suministros.destination=el.dataset.destination||'';state.view='table';switchTab('suministros');break}case 'bulk-destination':bulkDestination();break;case 'clear':Object.keys(state.filters[state.tab]).forEach(k=>state.filters[state.tab][k]='');state.page=1;render();break;case 'prev':state.page=Math.max(1,state.page-1);render();break;case 'next':state.page++;render();break;case 'view':state.view=state.view==='table'?'indicators':'table';render();break;case 'export':if(!readerView())exportCsv();break;case 'newtask':break}}catch(err){toast(err.message)}});
 document.addEventListener('change',e=>{let k=e.target.dataset.f;if(k){state.filters[state.tab][k]=e.target.value;if(state.tab==='suministros'&&k==='po')state.filters.suministros.destination='';state.page=1;render()}});
 document.addEventListener('input',e=>{if(e.target.dataset.f==='q'){state.filters[state.tab].q=e.target.value;state.page=1;let pos=e.target.selectionStart;render();let x=$('[data-f=q]');x.focus();x.setSelectionRange(pos,pos)}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-kind],[data-po][tabindex]')){e.preventDefault();e.target.click()}});
@@ -520,12 +520,27 @@ function showOverdueReport(services=false){
  if(!canEdit()&&!readerView())throw Error('Iniciá sesión para consultar las entregas vencidas.');
  const admin=canEdit(),groups=overdueGroups(overdueRows(services)),total=groups.reduce((n,g)=>n+g.rows.length,0);
  const sections=overdueSections(groups);
- dialog(services?'Servicios vencidos por proveedor':'Entregas vencidas por proveedor',total+' posiciones · '+groups.length+' proveedores',
- (total?(admin?'<div class="overdue-toolbar">'+btn(services?'overdue-download-services':'overdue-download-all','↓ Descargar todas (CSV)','primary')+(services?'':btn('pickup-bulk','Registrar solicitudes por fecha','secondary'))+'</div><p class="muted">'+(services?'Reclamá el cumplimiento de los servicios. No requieren retiro.':'Listado de entregas vencidas sin servicios.')+'</p>':''):'<div class="empty">No hay entregas vencidas.</div>'+(admin&&!services?'<div class="overdue-toolbar">'+btn('pickup-bulk','Registrar solicitudes por fecha','secondary')+'</div>':''))+
+ // Also display providers with a registered request and pending positions not yet overdue.
+ // These do not affect the overdue total or the overdue exports.
+ if(!services){
+  const materialKeys=new Set(sections.filter(g=>g.kind==='material').map(g=>g.key));
+  for(const g of pickupGroups()){
+   if(materialKeys.has(g.key)||!pickupRequestRecord(g.key))continue;
+   if(g.rows.some(m=>pickupRequestPositionState(m,pickupRequestRecord(g.key))!=='unrequested'))sections.push({...g,kind:'material',rows:[]});
+  }
+ }
+ dialog(services?'Servicios vencidos por proveedor':'Entregas vencidas por proveedor',total+' posiciones vencidas · '+groups.length+' proveedores con vencimientos',
+ (admin?'<div class="overdue-toolbar">'+(total?btn(services?'overdue-download-services':'overdue-download-all','↓ Descargar todas (CSV)','primary'):'')+(services?'':btn('pickup-bulk','Registrar solicitudes por fecha','secondary'))+'</div>':'')+
+ (total?'<p class="muted">'+(services?'Reclamá el cumplimiento de los servicios. No requieren retiro.':'Las vencidas incluyen materiales ya solicitados. La coordinación de retiro no cambia el vencimiento.')+'</p>':'<div class="empty">No hay entregas vencidas.</div>')+
  sections.map(g=>{
  const attrs=' data-provider-key="'+esc(g.key)+'" data-overdue-kind="'+g.kind+'"';
  const note=g.kind==='material'?pickupRequestControl(g.key,g.rows):'<small class="overdue-kind-note">'+(g.kind==='service'?'Servicio · No requiere retiro':'Revisá el campo Tipo del Excel antes de planificar un retiro')+'</small>';
- return '<section class="overdue-group"><div class="overdue-group-head"><div><h3>'+esc(g.name)+'</h3><small class="muted">'+esc(OVERDUE_KIND_LABELS[g.kind])+' · '+g.rows.length+' posiciones vencidas</small>'+note+'</div>'+(admin?'<div class="overdue-actions"><button class="primary" data-action="overdue-copy"'+attrs+'>Copiar tabla</button><button class="secondary" data-action="overdue-download"'+attrs+'>↓ CSV</button></div>':'')+'</div><details class="overdue-detail" data-section-key="'+esc(g.key+'|'+g.kind)+'"><summary>Ver '+(g.kind==='service'?'servicios':'materiales')+' ('+g.rows.length+')</summary><div class="overdue-table-wrap">'+overdueTable(g.rows)+'</div>'+ (g.kind==='material'?pickupExtraDetails(g):'')+'</details></section>';
+ const extra=g.kind==='material'?pickupExtraDetails(g):'';
+ const mainRows=g.kind==='material'?pickupManagedTable(g.rows,pickupRequestRecord(g.key)):overdueTable(g.rows);
+ return '<section class="overdue-group"><div class="overdue-group-head"><div><h3>'+esc(g.name)+'</h3><small class="muted">'+esc(OVERDUE_KIND_LABELS[g.kind])+(g.kind==='material'?'':' · '+g.rows.length+' posiciones vencidas')+'</small>'+note+'</div>'+(admin&&g.rows.length?'<div class="overdue-actions"><button class="primary" data-action="overdue-copy"'+attrs+'>Copiar tabla</button><button class="secondary" data-action="overdue-download"'+attrs+'>↓ CSV</button></div>':'')+'</div>'+
+ (g.kind==='material'?pickupRequestSummary(g):'')+
+ '<details class="overdue-detail" data-section-key="'+esc(g.key+'|'+g.kind)+'"><summary>'+ (g.kind==='material'?'Ver detalle de materiales':'Ver '+(g.kind==='service'?'servicios':'materiales')+' ('+g.rows.length+')')+'</summary>'+
+ (g.rows.length?(g.kind==='material'?'<h3 class="pickup-detail-heading">Vencidas ('+g.rows.length+')</h3>':'')+'<div class="overdue-table-wrap">'+mainRows+'</div>':'')+extra+'</details></section>';
  }).join(''));
 }
 function overdueGroup(key,kind){
@@ -607,32 +622,101 @@ document.addEventListener('change',e=>{
 function pickupRequestRecords(data=state.data){return Array.isArray(data.pickupRequests)?data.pickupRequests:[]}
 function pickupRequestRecord(key,data=state.data){return pickupRequestRecords(data).find(r=>r.providerKey===key)||null}
 function pickupRequestMaterial(m){return String(m.materialId||m.id||'')}
+// V4.38 · Match the actual recorded IDs and quantities, never infer coverage solely from the date.
+function pickupRequestTimeline(record){
+ return record?[...(Array.isArray(record.previousRequests)?record.previousRequests:[]),record]:[];
+}
+function pickupRequestCoverage(record){
+ const covered=new Map();
+ for(const r of pickupRequestTimeline(record)){
+  for(const p of Array.isArray(r.positions)?r.positions:[]){
+   if(p.id&&Number.isFinite(Number(p.pending)))covered.set(String(p.id),{pending:Number(p.pending),requestedOn:r.requestedOn,cutoff:r.cutoff});
+  }
+ }
+ return covered;
+}
+function pickupRequestPositionState(m,record,coverage=pickupRequestCoverage(record)){
+ const match=coverage.get(pickupRequestMaterial(m));
+ if(!match)return 'unrequested';
+ return pending(m)>match.pending+1e-8?'increased':'requested';
+}
 function pickupRequestUncovered(rows,record){
- const covered=new Map((Array.isArray(record?.positions)?record.positions:[]).map(p=>[p.id,p.pending]));
- return rows.filter(m=>!covered.has(pickupRequestMaterial(m))||pending(m)>covered.get(pickupRequestMaterial(m))+1e-8).length;
+ const coverage=pickupRequestCoverage(record);
+ return rows.filter(m=>pickupRequestPositionState(m,record,coverage)!=='requested').length;
+}
+function pickupProviderSummary(group,record=pickupRequestRecord(group.key)){
+ const coverage=pickupRequestCoverage(record);
+ const candidates=pickupCandidates().filter(m=>overdueProvider(m).toLocaleLowerCase('es-AR')===group.key);
+ const requested=candidates.filter(m=>pickupRequestPositionState(m,record,coverage)==='requested');
+ const overdueRequested=group.rows.filter(m=>pickupRequestPositionState(m,record,coverage)==='requested');
+ const overdueIDs=new Set(group.rows.map(pickupRequestMaterial));
+ const future=requested.filter(m=>!overdueIDs.has(pickupRequestMaterial(m)));
+ const increased=candidates.filter(m=>pickupRequestPositionState(m,record,coverage)==='increased');
+ return {total:group.rows.length,requested:requested.length,overdueRequested:overdueRequested.length,uncovered:group.rows.length-overdueRequested.length,future:future.length,increased:increased.length};
+}
+function pickupRequestSummary(group){
+ const x=pickupProviderSummary(group);
+ return '<div class="pickup-counts" aria-label="Resumen de coordinación de retiro"><div><strong class="'+(x.total?'red':'muted')+'">'+x.total+'</strong><small>Vencidas</small></div><div><strong class="green">'+x.requested+'</strong><small>Solicitadas pendientes</small><span>'+x.overdueRequested+' vencidas · '+x.future+' no vencidas</span></div><button type="button" class="pickup-count-action" data-action="pickup-uncovered-report" data-provider-key="'+esc(group.key)+'" aria-label="Ver '+x.uncovered+' vencidas por gestionar de '+esc(group.name)+'"><strong class="'+(x.uncovered?'amber':'muted')+'">'+x.uncovered+'</strong><small>Vencidas por gestionar <span aria-hidden="true">›</span></small></button></div>'+
+ (x.increased?'<small class="pickup-request-warning pickup-increased">'+x.increased+' posiciones con saldo aumentado desde su solicitud; requieren revisar la cantidad.</small>':'');
+}
+// V4.39 · Open only overdue materials not fully covered by recorded requests.
+function pickupUncoveredGroup(key){
+ if(!canEdit()&&!readerView())throw Error('Iniciá sesión para consultar las entregas vencidas.');
+ const group=overdueSections(overdueGroups(overdueRows())).find(g=>g.key===key&&g.kind==='material');
+ const record=pickupRequestRecord(key),coverage=pickupRequestCoverage(record);
+ const name=group?.name||pickupGroups().find(g=>g.key===key)?.name||key;
+ const rows=(group?.rows||[]).filter(m=>pickupRequestPositionState(m,record,coverage)!=='requested');
+ return {key,name,rows,record,increased:rows.filter(m=>pickupRequestPositionState(m,record,coverage)==='increased').length};
+}
+function showPickupUncovered(key){
+ const g=pickupUncoveredGroup(key);
+ dialog('Vencidas por gestionar · '+g.name,g.rows.length+' posiciones pendientes de gestión',
+ '<div class="overdue-toolbar">'+btn('overdue-report','‹ Volver a proveedores','secondary')+(canEdit()&&g.rows.length?'<button class="primary" data-action="pickup-uncovered-copy" data-provider-key="'+esc(key)+'">Copiar tabla para mail</button>':'')+'</div>'+
+ (g.rows.length?'<p class="muted">Solo posiciones vencidas sin solicitud registrada o con saldo aumentado desde el reclamo anterior.</p>'+
+ (g.increased?'<p class="pickup-request-warning">Las posiciones con «Revisar saldo» muestran la cantidad pendiente actual. Confirmá el saldo con el proveedor antes de ampliar el pedido.</p>':'')+
+ '<div class="overdue-table-wrap">'+pickupManagedTable(g.rows,g.record)+'</div>':'<div class="empty">No hay posiciones vencidas por gestionar para este proveedor.</div>'));
+}
+async function copyPickupUncovered(key){
+ overdueAuthorized();
+ const g=pickupUncoveredGroup(key);
+ if(!g.rows.length)throw Error('No hay posiciones vencidas por gestionar.');
+ return copySupplierTable(g.rows,g.name,PICKUP_HEADERS,pickupCells);
+}
+function pickupManagedTable(rows,record){
+ const coverage=pickupRequestCoverage(record),labels={requested:'Solicitada',increased:'Revisar saldo',unrequested:'Sin solicitar'};
+ return '<table class="overdue-table pickup-managed-table"><thead><tr>'+PICKUP_HEADERS.map(h=>'<th'+(h==='Cantidad pendiente'?' class="overdue-qty"':'')+'>'+esc(h)+'</th>').join('')+'<th>Gestión</th></tr></thead><tbody>'+rows.map(m=>{
+  const st=pickupRequestPositionState(m,record,coverage),match=coverage.get(pickupRequestMaterial(m));
+  return '<tr>'+pickupCells(m).map((v,i)=>'<td'+(PICKUP_HEADERS[i]==='Cantidad pendiente'?' class="overdue-qty"':'')+'>'+esc(v)+'</td>').join('')+'<td><span class="pickup-row-status '+st+'">'+labels[st]+'</span>'+(match?.requestedOn?'<small class="pickup-row-date">'+esc(displayDate(match.requestedOn))+'</small>':'')+'</td></tr>';
+ }).join('')+'</tbody></table>';
 }
 function pickupRequestControl(key,rows,cutoff=''){
  if(!key)return '';
  const record=pickupRequestRecord(key),uncovered=record?pickupRequestUncovered(rows,record):0,admin=canEdit();
  const attrs=' data-action="pickup-request-toggle" data-provider-key="'+esc(key)+'" data-cutoff="'+esc(cutoff)+'"';
  const label=record?'<span class="pickup-request-badge"><span aria-hidden="true">✓</span> Coordinación de retiro solicitada vía mail</span><small class="muted">Solicitado el '+esc(displayDate(record.requestedOn))+(record.cutoff?' · Compromiso hasta el '+esc(displayDate(record.cutoff))+' inclusive':'')+'</small>':'<span class="pickup-request-unmarked">Sin solicitud registrada</span>';
- const warn=record&&uncovered?'<small class="pickup-request-warning">'+uncovered+' '+(uncovered===1?'posición actual no incluida o con saldo aumentado':'posiciones actuales no incluidas o con saldo aumentado')+' en la última solicitud</small>':'';
- const edit=admin&&rows.length?'<div class="pickup-request-actions"><button type="button" class="pickup-request-check'+(record?' checked':'')+'" aria-pressed="'+!!record+'"'+attrs+' data-mark-action="'+(record?'clear':'mark')+'" title="'+(record?'Quitar marca de solicitud':'Marcar solicitud enviada por mail')+'"><span aria-hidden="true">'+(record?'✓':'□')+'</span> '+(record?'Quitar tilde':'Marcar solicitada por mail')+'</button>'+(record&&(uncovered||cutoff&&cutoff!==record.cutoff)?'<button type="button" class="pickup-request-check"'+attrs+' data-mark-action="mark">Actualizar solicitud</button>':'')+'</div>':'';
+ const warn=record&&uncovered&&cutoff?'<small class="pickup-request-warning">'+uncovered+' '+(uncovered===1?'posición actual no incluida o con saldo aumentado':'posiciones actuales no incluidas o con saldo aumentado')+' en las solicitudes registradas</small>':'';
+ const edit=admin&&(rows.length||record)?'<div class="pickup-request-actions"><button type="button" class="pickup-request-check'+(record?' checked':'')+'" aria-pressed="'+!!record+'"'+attrs+' data-mark-action="'+(record?'clear':'mark')+'" title="'+(record?'Quitar marca de solicitud':'Marcar solicitud enviada por mail')+'"><span aria-hidden="true">'+(record?'✓':'□')+'</span> '+(record?'Quitar tilde':'Marcar solicitada por mail')+'</button>'+(record&&rows.length&&(uncovered||cutoff&&cutoff!==record.cutoff)?'<button type="button" class="pickup-request-check"'+attrs+' data-mark-action="mark">Actualizar solicitud</button>':'')+'</div>':'';
  return '<div class="pickup-request-state">'+label+warn+edit+'</div>';
 }
 function pickupRequestData(data,key,rows,cutoff,action,requestedOn=today()){
- const out=structuredClone(data);
+ const out=structuredClone(data),previous=pickupRequestRecord(key,out);
  out.pickupRequests=pickupRequestRecords(out).filter(r=>r.providerKey!==key);
- if(action==='mark')out.pickupRequests.push({providerKey:key,requestedOn,requestedAt:new Date().toISOString(),cutoff:cutoff||'',positions:rows.map(m=>({id:pickupRequestMaterial(m),pending:pending(m)}))});
+ if(action==='mark'){
+  const previousRequests=pickupRequestTimeline(previous).map(({previousRequests,...r})=>r);
+  out.pickupRequests.push({providerKey:key,requestedOn,requestedAt:new Date().toISOString(),cutoff:cutoff||'',positions:rows.map(m=>({id:pickupRequestMaterial(m),pending:pending(m)})),previousRequests});
+ }else if(action==='clear'&&previous){
+  // Clearing deactivates coverage but retains the previous registration for traceability.
+  out.pickupRequestArchive=[...(Array.isArray(out.pickupRequestArchive)?out.pickupRequestArchive:[]),{...previous,clearedAt:new Date().toISOString()}];
+ }
  return out;
 }
 async function setPickupRequest(key,cutoff,action,button){
  overdueAuthorized();
  if(!canOnlineEdit())throw Error('Conectate y sincronizá las recepciones antes de registrar la solicitud.');
  if(!key||!['mark','clear'].includes(action))throw Error('Solicitud no válida.');
- const group=cutoff?pickupSelection(key,cutoff):overdueGroup(key,'material');
- if(!group.rows.length)throw Error('No hay posiciones para registrar.');
  if(action==='clear'&&!pickupRequestRecord(key))return;
+ const group=action==='clear'?{name:pickupGroups().find(g=>g.key===key)?.name||key,rows:[]}:cutoff?pickupSelection(key,cutoff):overdueGroup(key,'material');
+ if(action==='mark'&&!group.rows.length)throw Error('No hay posiciones para registrar.');
  const scroll=$('#modal')?.scrollTop||0;
  button.disabled=true;
  try{
@@ -654,7 +738,7 @@ function pickupBatchDefaults(groups){
   const hits=groups.filter(g=>pickupBatchKey(g.name)===pickupBatchKey(name));
   if(hits.length===1)matched.push(hits[0].key);else unmatched.push(name);
  }
- const pending=matched.filter(key=>{const r=pickupRequestRecord(key);return !r||r.requestedOn!==DEC22_MAIL_BATCH.requestedOn||r.cutoff!==DEC22_MAIL_BATCH.cutoff});
+ const pending=matched.filter(key=>{const r=pickupRequestRecord(key);return !pickupRequestTimeline(r).some(x=>x.requestedOn===DEC22_MAIL_BATCH.requestedOn&&x.cutoff===DEC22_MAIL_BATCH.cutoff)});
  return {matched,pending,unmatched,initial:pending.length>0||unmatched.length>0};
 }
 function showBulkPickupReport(){
@@ -692,10 +776,7 @@ function previewBulkPickup(){
 }
 function bulkPickupData(data,batch){
  let out=structuredClone(data);
- const valid=batch.plans.filter(g=>g.rows.length);
- const replacing=new Set(valid.map(g=>g.key));
- out.pickupRequests=pickupRequestRecords(out).filter(r=>!replacing.has(r.providerKey));
- for(const g of valid)out.pickupRequests.push({providerKey:g.key,requestedOn:batch.requestedOn,requestedAt:new Date().toISOString(),cutoff:batch.cutoff,positions:g.rows.map(m=>({id:pickupRequestMaterial(m),pending:pending(m)}))});
+ for(const g of batch.plans.filter(g=>g.rows.length))out=pickupRequestData(out,g.key,g.rows,batch.cutoff,'mark',batch.requestedOn);
  return out;
 }
 async function saveBulkPickup(button){
@@ -713,12 +794,14 @@ document.addEventListener('change',e=>{
 });
 function pickupExtraDetails(group){
  const r=pickupRequestRecord(group.key);
- if(!r?.cutoff)return '';
- const covered=new Set((r.positions||[]).map(p=>p.id)),already=new Set(group.rows.map(pickupRequestMaterial));
- const extra=pickupCandidates().filter(m=>overdueProvider(m).toLocaleLowerCase('es-AR')===group.key&&covered.has(pickupRequestMaterial(m))&&!already.has(pickupRequestMaterial(m)));
- return extra.length?'<h3>Otros materiales incluidos en la solicitud ('+extra.length+')</h3><small class="muted">Cantidades pendientes actuales</small><div class="overdue-table-wrap">'+overdueTable(extra,false,PICKUP_HEADERS,pickupCells)+'</div>':'';
+ if(!r)return '';
+ const coverage=pickupRequestCoverage(r),already=new Set(group.rows.map(pickupRequestMaterial));
+ const extra=pickupCandidates().filter(m=>overdueProvider(m).toLocaleLowerCase('es-AR')===group.key&&coverage.has(pickupRequestMaterial(m))&&!already.has(pickupRequestMaterial(m)));
+ const history=pickupRequestTimeline(r);
+ return (extra.length?'<h3 class="pickup-detail-heading">Solicitudes con posiciones aún no vencidas ('+extra.length+')</h3><div class="overdue-table-wrap">'+pickupManagedTable(extra,r)+'</div>':'')+
+ (history.length>1?'<details class="pickup-history"><summary>Historial de solicitudes ('+history.length+')</summary><ul>'+history.slice().reverse().map(x=>'<li>'+esc(displayDate(x.requestedOn))+(x.cutoff?' · Compromiso hasta '+esc(displayDate(x.cutoff))+' inclusive':'')+' · '+(Array.isArray(x.positions)?x.positions.length:0)+' posiciones registradas</li>').join('')+'</ul></details>':'');
 }
- 
+
 // V4.29 · Pendiente visual de compras y stock.
 const SUPPLY_STATUS_QUANTITIES={
  'Recibido':[['Recepción','receipt'],['Cantidad pendiente',19]],
