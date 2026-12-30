@@ -203,3 +203,10 @@ th .column-filter:hover,th .column-filter.selected{background:var(--surface);col
 .pickup-count-action small span{color:var(--accent);font-weight:700;font-size:14px;line-height:1}
 .pickup-count-action:focus-visible{outline-offset:2px}
 @media(max-width:560px){.pickup-count-action{padding:0 8px}}
+
+/* V4.40 · Preventive alert, only rendered for admin. */
+.overdue-report-btn.upcoming-delivery-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;background:color-mix(in srgb,var(--amber) 10%,var(--surface));color:var(--amber);border-color:color-mix(in srgb,var(--amber) 24%,var(--line))}
+.upcoming-delivery-btn strong{font-size:16px;line-height:1;font-weight:750;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--amber) 12%,var(--surface));border-radius:5px;padding:4px 7px}
+.upcoming-delivery-btn:hover{border-color:var(--amber)}
+.upcoming-mail-note{display:block;margin-top:4px}
+.upcoming-summary{margin-top:0}
